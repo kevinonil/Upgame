@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17251f"><title>دهکده‌ی سبز | ماجراجویی</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:#f5e8c9;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;image-rendering:pixelated;background:#8aa68a}
+.hud{position:fixed;z-index:2;top:12px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:8px}
+.panel{background:#17251fe8;border:2px solid #b98b52;border-radius:10px;padding:9px 12px;box-shadow:0 3px 0 #101713;font-size:12px;line-height:1.8}
+#quest{max-width:60%}.brand{font-weight:bold;color:#f4ce82;font-size:14px}
+#hint{position:fixed;z-index:3;bottom:15px;left:50%;transform:translateX(-50%);background:#17251fee;border:2px solid #b98b52;border-radius:10px;padding:10px 15px;max-width:90%;text-align:center;font-size:13px;display:none}
+.controls{position:fixed;z-index:4;bottom:18px;left:16px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px;direction:ltr}
+.controls button,.action{border:2px solid #d5b078;background:#263a30eF;color:#fff0cc;border-radius:12px;font-size:20px;box-shadow:0 4px 0 #101713;touch-action:none}
+.controls button:active,.action:active{transform:translateY(3px);box-shadow:0 1px 0 #101713}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#interact{position:fixed;z-index:4;bottom:28px;right:20px;width:66px;height:66px;border-radius:50%;font-size:13px;font-weight:bold}
+@media(min-width:800px){.controls button{opacity:.65}.panel{font-size:14px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="panel"><div class="brand">دهکده‌ی سبز</div><div>روز اول · صبح</div></div><div class="panel" id="quest">مأموریت: با اهالی دهکده صحبت کن.</div></div>
+<div id="hint"></div>
+<div class="controls"><button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div>
+<button class="action" id="interact">تعامل</button>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),quest=document.getElementById('quest'),hint=document.getElementById('hint');
+let W=960,H=600,dpr=1,keys={},player={x:0,y:2.2,frame:0},camera={x:0,y:0},step=0,herbs=0,done=false,near=null;
+const tileW=64,tileH=32;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function iso(x,y,z=0){return {x:(x-y)*tileW/2,y:(x+y)*tileH/2-z}}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function diamond(x,y,c){let p=iso(x,y);poly([{x:p.x,y:p.y},{x:p.x+32,y:p.y+16},{x:p.x,y:p.y+32},{x:p.x-32,y:p.y+16}],c)}
+function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function tree(x,y){let p=iso(x,y);box(p.x-5,p.y-37,10,35,'#68452f');poly([{x:p.x,y:p.y-78},{x:p.x+25,y:p.y-43},{x:p.x+12,y:p.y-24},{x:p.x-13,y:p.y-24},{x:p.x-25,y:p.y-43}], '#32684a','#244b3b');poly([{x:p.x,y:p.y-68},{x:p.x+17,y:p.y-43},{x:p.x,y:p.y-32},{x:p.x-17,y:p.y-43}], '#4e8a58')}
+function house(x,y,roof,wall){let p=iso(x,y);let sx=p.x,sy=p.y;poly([{x:sx-48,y:sy-8},{x:sx,y:sy-32},{x:sx+48,y:sy-8},{x:sx,y:sy+17}], '#8b7954');box(sx-34,sy-65,68,58,wall);poly([{x:sx-43,y:sy-64},{x:sx,y:sy-104},{x:sx+44,y:sy-64},{x:sx,y:sy-27}],roof,'#49394c');poly([{x:sx-43,y:sy-64},{x:sx,y:sy-27},{x:sx,y:sy-18},{x:sx-43,y:sy-55}], '#55445e');poly([{x:sx,y:sy-27},{x:sx+44,y:sy-64},{x:sx+44,y:sy-55},{x:sx,y:sy-18}], '#453751');box(sx-8,sy-43,17,36,'#65432e');box(sx-28,sy-52,13,15,'#f5d98b');box(sx+17,sy-52,13,15,'#f5d98b');box(sx-6,sy-41,3,33,'#b17c4d')}
+function person(x,y,shirt='#527da0'){let p=iso(x,y);box(p.x-6,p.y-25,12,16,shirt);box(p.x-5,p.y-37,10,11,'#e7b58b');box(p.x-7,p.y-39,14,5,'#654532');box(p.x-5,p.y-9,4,9,'#49352d');box(p.x+2,p.y-9,4,9,'#49352d')}
+const trees=[[1,1],[2,1],[11,1],[12,3],[1,8],[2,10],[11,10],[12,8],[4,0],[9,0]];
+const herbsAt=[[3.2,5.1],[8.8,6.1],[5.3,9.3]];
+function drawHerb(x,y){let p=iso(x,y);box(p.x-2,p.y-8,4,8,'#3b7544');box(p.x-7,p.y-8,5,4,'#78b95f');box(p.x+2,p.y-11,5,5,'#8dc56c')}
+function render(){
+ctx.clearRect(0,0,W,H);const scale=Math.min(W/900,H/560);ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-camera.x,-camera.y);
+const origin=iso(6,5);ctx.translate(-origin.x,-origin.y);
+for(let y=-1;y<13;y++)for(let x=-1;x<14;x++){let c=((x+y)%2===0)?'#82a77c':'#789c73';diamond(x,y,c)}
+// paths
+for(let i=2;i<11;i++){let p=iso(i,5);poly([{x:p.x-16,y:p.y+7},{x:p.x,y:p.y-1},{x:p.x+17,y:p.y+7},{x:p.x,y:p.y+16}],'#b99b70')}
+house(3,3,'#596184','#d7bd8a');house(9,3,'#477b91','#d8c49a');house(7,9,'#5b536f','#d2b88a');
+trees.forEach(t=>tree(...t));
+let well=iso(6,5);poly([{x:well.x-20,y:well.y},{x:well.x,y:well.y-11},{x:well.x+20,y:well.y},{x:well.x,y:well.y+11}],'#69747a');box(well.x-17,well.y-20,34,18,'#8b9696');box(well.x-11,well.y-16,22,10,'#4e8391');box(well.x-22,well.y-24,5,22,'#74543b');box(well.x+17,well.y-24,5,22,'#74543b');
+person(5,4,'#a85e4d');person(10,6,'#557a9b');
+herbsAt.forEach((h,i)=>{if(!done && i>=herbs)drawHerb(...h)});
+let pp=iso(player.x,player.y);person(player.x,player.y,'#8b6542');box(pp.x-5,pp.y-39,10,3,'#68452f');
+ctx.restore();
+}
+function update(){let dx=0,dy=0;if(keys.ArrowUp||keys.w)dy=-1;if(keys.ArrowDown||keys.s)dy=1;if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(dx&&dy){dx*=.707;dy*=.707}
+player.x=Math.max(.4,Math.min(11.5,player.x+dx*.055));player.y=Math.max(.4,Math.min(10.5,player.y+dy*.055));
+camera.x=(player.x-6)*tileW/2-(player.y-5)*tileW/2;camera.y=((player.x-6)+(player.y-5))*tileH/2;
+near=null;const dist=(x,y)=>Math.hypot(player.x-x,player.y-y);
+if(dist(5,4)<1.15)near='villager';else if(dist(10,6)<1.15)near='merchant';else if(dist(6,5)<1.2)near='well';
+if(!done && herbsAt.some((h,i)=>i>=herbs&&dist(...h)<.65)){herbs++;if(herbs>=3){done=true;quest.textContent='مأموریت کامل شد! سه گیاه دارویی پیدا کردی.'}else quest.textContent='مأموریت: گیاه دارویی پیدا کن. ('+herbs+'/3)'}
+if(step===0&&near==='villager')hintShow('');render();requestAnimationFrame(update)}
+function hintShow(t){hint.textContent=t;hint.style.display=t?'block':'none'}
+function interact(){if(near==='villager'){if(step===0){step=1;quest.textContent='مأموریت: سه گیاه دارویی در اطراف روستا پیدا کن. ('+herbs+'/3)';hintShow('دهیار: به روستا خوش آمدی! می‌توانی سه گیاه دارویی در چمنزار پیدا کنی.')}else hintShow('دهیار: گیاه‌های سبز کوچک را در اطراف خانه‌ها جست‌وجو کن.')}
+else if(near==='merchant')hintShow('فروشنده: امروز چیز تازه‌ای برای معامله ندارم؛ اول روستا را بگرد!');
+else if(near==='well')hintShow('چاه قدیمی روستا؛ آب زلالی در آن می‌درخشد.');
+else hintShow('نزدیک چیزی نیستی که بتوانی با آن تعامل کنی.')}
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='Enter'){interact();e.preventDefault()}});
+addEventListener('keyup',e=>keys[e.key]=false);
+[['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']].forEach(([id,k])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('interact').addEventListener('click',interact);hint.addEventListener('click',()=>hintShow(''));
+requestAnimationFrame(update);
+})();
+</script></body></html>
