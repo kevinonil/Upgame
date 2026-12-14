@@ -73,3 +73,38 @@ document.getElementById('interact').addEventListener('click',interact);hint.addE
 requestAnimationFrame(update);
 })();
 </script></body></html>
+<style>
+#game{display:none}#detailScene{position:fixed;inset:0;width:100vw;height:100dvh;z-index:0;image-rendering:pixelated}
+.hud,.controls,#interact,#hint{z-index:5}
+</style>
+<canvas id="detailScene"></canvas>
+<script>
+(()=>{const c=document.getElementById('detailScene'),g=c.getContext('2d'),im={house:new Image(),hero:new Image(),yard:new Image()};im.house.src='https://raw.githubusercontent.com/kevinonil/Upgame/main/references/images%20(1).jpeg';im.hero.src='https://raw.githubusercontent.com/kevinonil/Upgame/main/references/images.png';im.yard.src='https://raw.githubusercontent.com/kevinonil/Upgame/main/references/original-056becaf801bb5be7f40e2e96cbd38a2.png';
+let w,h,dpr,px=0,py=2.2,keys={},near='',found=0,started=false;
+function size(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',size);size();
+const iso=(x,y,z=0)=>({x:(x-y)*42,y:(x+y)*21-z});
+function poly(a,col,edge='#303943'){g.beginPath();a.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=edge;g.lineWidth=2;g.stroke()}
+function r(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function ground(x,y,seed,road=false){let p=iso(x,y);poly([{x:p.x,y:p.y},{x:p.x+42,y:p.y+21},{x:p.x,y:p.y+42},{x:p.x-42,y:p.y+21}],road?'#827661':(seed%3?'#547866':'#607e6e'),'#344e4c');for(let i=0;i<18;i++){let xx=p.x-35+(seed*13+i*19)%70,yy=p.y+3+(seed*7+i*11)%34;r(xx,yy,2+(i%3),2,['#8ba07b','#9c9b78','#3f675d','#718e70'][i%4])}}
+function rock(x,y){let p=iso(x,y);poly([{x:p.x-12,y:p.y-2},{x:p.x-7,y:p.y-12},{x:p.x+5,y:p.y-14},{x:p.x+13,y:p.y-5},{x:p.x+8,y:p.y+2}], '#777d78','#3e4a4b');r(p.x-5,p.y-10,5,2,'#b1aa91')}
+function shrub(x,y){let p=iso(x,y);r(p.x-4,p.y-18,8,18,'#62452f');poly([{x:p.x,y:p.y-55},{x:p.x+22,y:p.y-28},{x:p.x+14,y:p.y-9},{x:p.x-13,y:p.y-9},{x:p.x-23,y:p.y-29}],'#365e50');poly([{x:p.x,y:p.y-47},{x:p.x+14,y:p.y-27},{x:p.x,y:p.y-17},{x:p.x-15,y:p.y-28}],'#6b916d');for(let i=0;i<12;i++)r(p.x-17+(i*13)%34,p.y-43+(i*7)%29,3,2,i%2?'#9ca67a':'#466e58')}
+function fence(x,y){let p=iso(x,y);r(p.x-23,p.y-31,5,33,'#62442f');r(p.x+18,p.y-31,5,33,'#62442f');r(p.x-24,p.y-28,48,5,'#b08a5b');r(p.x-24,p.y-13,48,4,'#896343');r(p.x-24,p.y-29,48,2,'#d0a16c')}
+function house(x,y,roof){let p=iso(x,y),a=p.x,b=p.y;poly([{x:a-42,y:b-4},{x:a,y:b-27},{x:a+43,y:b-5},{x:a,y:b+19}],'#61584d');poly([{x:a-33,y:b-64},{x:a,y:b-44},{x:a,y:b+8},{x:a-33,y:b-12}],'#b4a58c');poly([{x:a,y:b-44},{x:a+34,y:b-64},{x:a+34,y:b-12},{x:a,y:b+8}],'#918879');poly([{x:a-45,y:b-64},{x:a,y:b-104},{x:a+46,y:b-65},{x:a,y:b-25}],roof,'#283744');poly([{x:a-45,y:b-64},{x:a,y:b-25},{x:a,y:b-15},{x:a-45,y:b-55}],'#354d65');poly([{x:a,y:b-25},{x:a+46,y:b-65},{x:a+46,y:b-55},{x:a,y:b-15}],'#3e5067');for(let j=0;j<5;j++){r(a-36+j*15,b-69+j*7,10,3,'#8495a0');r(a-34+j*15,b-76+j*7,7,3,'#6c7f93')}r(a-8,b-39,17,47,'#5d402e');r(a-27,b-49,13,16,'#e6c77e');r(a+17,b-49,13,16,'#e6c77e');r(a-25,b-47,9,2,'#fff0bd');r(a+19,b-47,9,2,'#fff0bd')}
+function treePerson(x,y){let p=iso(x,y);r(p.x-6,p.y-29,12,20,'#4e7580');r(p.x-5,p.y-41,10,12,'#d7aa83');r(p.x-7,p.y-44,14,6,'#60432f')}
+function flower(x,y){let p=iso(x,y);r(p.x-1,p.y-9,2,9,'#557e54');r(p.x-5,p.y-13,4,4,'#d9b66f');r(p.x+2,p.y-15,4,4,'#e6d49a');r(p.x-2,p.y-18,4,4,'#c7a6bb')}
+function draw(){g.clearRect(0,0,w,h);let s=Math.min(w/900,h/600);g.save();g.translate(w/2,h/2);g.scale(s,s);g.translate(-(px*42-py*42+0),-((px+py)*21));g.translate(0,10);
+for(let y=-2;y<13;y++)for(let x=-2;x<14;x++)ground(x,y,x*7+y*13,(y===5&&x>0&&x<12)||(x===6&&y>4&&y<11));
+for(let x=2;x<5;x++)for(let y=7;y<9;y++)ground(x,y,x+y*3,true);
+house(3,3,'#53627f');house(9,3,'#466f80');house(7,9,'#58607a');
+[[1,1],[2,1],[11,1],[12,3],[1,8],[2,10],[11,10],[12,8],[4,0],[9,0]].forEach(v=>shrub(...v));
+for(let x=2;x<5;x++)fence(x,8.8);for(let y=7;y<9;y++)fence(2,y);
+let p=iso(6,5);poly([{x:p.x-23,y:p.y},{x:p.x,y:p.y-13},{x:p.x+23,y:p.y},{x:p.x,y:p.y+13}],'#777b78');r(p.x-18,p.y-23,36,21,'#99917e');r(p.x-12,p.y-18,24,12,'#4f7e89');r(p.x-22,p.y-28,5,27,'#64452f');r(p.x+17,p.y-28,5,27,'#64452f');r(p.x-24,p.y-29,48,4,'#b18b5c');
+treePerson(5,4);treePerson(10,6);[[3.2,5.1],[8.8,6.1],[5.3,9.3]].forEach((v,i)=>{if(i>=found)flower(...v)});
+let q=iso(px,py);if(im.hero.complete&&im.hero.naturalWidth){g.imageSmoothingEnabled=false;g.drawImage(im.hero,q.x-19,q.y-68,38,64)}else treePerson(px,py);
+g.restore()}
+function interact(){if(Math.hypot(px-5,py-4)<1.2){started=true;document.getElementById('quest').textContent='سه گیاه دارویی اطراف خانه‌ها را پیدا کن ('+found+'/3)';document.getElementById('hint').textContent='دهیار: به روستا خوش آمدی! سه گیاه دارویی پیدا کن.';document.getElementById('hint').style.display='block'}else if(Math.hypot(px-6,py-5)<1.2){document.getElementById('hint').textContent='چاه سنگی قدیمی روستا؛ آب زلالی در آن می‌درخشد.';document.getElementById('hint').style.display='block'}}
+function loop(){let dx=0,dy=0;if(keys.ArrowUp||keys.w)dy=-1;if(keys.ArrowDown||keys.s)dy=1;if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(dx&&dy){dx*=.7;dy*=.7}px=Math.max(.4,Math.min(11.5,px+dx*.045));py=Math.max(.4,Math.min(10.5,py+dy*.045));if(started&&found<3){[[3.2,5.1],[8.8,6.1],[5.3,9.3]].forEach(v=>{if(Math.hypot(px-v[0],py-v[1])<.55){found++;document.getElementById('quest').textContent=found===3?'مأموریت کامل شد!':'گیاه پیدا شد ('+found+'/3)'}})}draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='Enter'){interact();e.preventDefault()}});addEventListener('keyup',e=>keys[e.key]=false);
+[['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']].forEach(([id,k])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});document.getElementById('interact').addEventListener('click',interact);requestAnimationFrame(loop);
+})();
+</script>
